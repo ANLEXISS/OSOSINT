@@ -1,0 +1,125 @@
+{
+  "snapshot": {
+    "networks": {
+      "host": {
+        "rules": {
+          "nftables": [
+            {
+              "counter": {
+                "packets": 0,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      },
+      "osint-collect": {
+        "rules": {
+          "nftables": [
+            {
+              "counter": {
+                "packets": 0,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "links": [
+          {
+            "ifname": "oc0",
+            "flags": [
+              "UP"
+            ]
+          }
+        ],
+        "routes": [
+          {
+            "dst": "default",
+            "gateway": "10.77.0.1",
+            "dev": "oc0"
+          }
+        ],
+        "ipv4_forward": "0",
+        "ipv6_disabled": "1"
+      },
+      "osint-tor-gw": {
+        "rules": {
+          "nftables": [
+            {
+              "counter": {
+                "packets": 0,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "links": [
+          {
+            "ifname": "ot0",
+            "flags": [
+              "UP"
+            ]
+          },
+          {
+            "ifname": "tap0",
+            "flags": [
+              "UP"
+            ]
+          }
+        ],
+        "routes": [
+          {
+            "dst": "default",
+            "gateway": "10.0.2.2",
+            "dev": "tap0"
+          }
+        ],
+        "ipv4_forward": "0",
+        "ipv6_disabled": "1"
+      }
+    },
+    "expected_rules": {
+      "host": "a0d21e2ddf95dd46ca06383e0f2b5dcc3ebb025a40521274793cdacc55826cba",
+      "osint-collect": "a0d21e2ddf95dd46ca06383e0f2b5dcc3ebb025a40521274793cdacc55826cba",
+      "osint-tor-gw": "a0d21e2ddf95dd46ca06383e0f2b5dcc3ebb025a40521274793cdacc55826cba"
+    },
+    "boot_id": "synthetic-boot",
+    "config_mismatches": [],
+    "validation": {
+      "boot_id": "synthetic-boot",
+      "status": "PASS",
+      "path": "synthetic-report"
+    },
+    "tor": {
+      "bootstrap": 100,
+      "listeners": {
+        "9050": true,
+        "9040": true,
+        "5353": true
+      }
+    },
+    "services": {
+      "ssh.service": {
+        "ActiveState": "active"
+      },
+      "tailscaled.service": {
+        "ActiveState": "active"
+      },
+      "osint-network.service": {
+        "ActiveState": "active"
+      },
+      "osint-host-guard.service": {
+        "ActiveState": "active"
+      },
+      "osint-spiderfoot.service": {
+        "ActiveState": "active"
+      },
+      "osint-postboot-check.service": {
+        "ActiveState": "active"
+      },
+      "osint-tor-gateway.service": {
+        "ActiveState": "active"
+      }
+    }
+  }
+}

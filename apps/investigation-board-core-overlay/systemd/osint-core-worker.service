@@ -1,0 +1,49 @@
+[Unit]
+Description=Collecteur HTTP ciblé OSINT Core via Tor
+Requires=osint-network.service osint-tor-gateway.service osint-core-worker.socket
+BindsTo=osint-network.service
+After=osint-network.service osint-tor-gateway.service osint-core-worker.socket
+
+[Service]
+Type=simple
+User=osint-core-collector
+Group=osint-investigation-board
+SupplementaryGroups=osint
+WorkingDirectory=/opt/osint/investigation-board
+ExecStart=/usr/bin/python3 -B /opt/osint/investigation-board/tools/core_collect_worker.py
+NetworkNamespacePath=/run/netns/osint-collect
+Restart=on-failure
+RestartSec=10
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1 HOME=/nonexistent
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateIPC=yes
+TemporaryFileSystem=/run:ro /tmp:rw,nosuid,nodev,noexec,size=16M
+BindReadOnlyPaths=/run/osint-core-work.sock:/run/core-board.sock
+BindReadOnlyPaths=/etc/osint/investigation-board/core-worker.json:/run/core-credentials/worker.json
+BindReadOnlyPaths=/run/osint-network/collect-netns:/etc/osint/current-netns
+InaccessiblePaths=-/srv/osint -/etc/osint/investigation-board -/run/user -/run/dbus -/run/tailscale -/var/lib/tor -/var/lib/osint-tor
+ReadOnlyPaths=/etc/osint/network-validated /opt/osint/network
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=10.77.0.1/32
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+RestrictSUIDSGID=yes
+MemoryMax=128M
+MemorySwapMax=0
+LimitCORE=0
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

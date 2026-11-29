@@ -1,0 +1,13 @@
+[Unit]
+Description=Canal local du collecteur vers Investigation Board
+
+[Socket]
+ListenStream=/run/osint-core-work.sock
+SocketUser=osint-investigation-board
+SocketGroup=osint-investigation-board
+SocketMode=0660
+RemoveOnStop=yes
+Service=osint-investigation-board.service
+
+[Install]
+WantedBy=sockets.target

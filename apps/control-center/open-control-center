@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+umask 077
+profile="$HOME/.local/share/osint-control-center/firefox"
+mkdir -p "$profile"
+if [ ! -f "$profile/user.js" ]; then
+    cat > "$profile/user.js" <<'PREFS'
+user_pref("layers.acceleration.disabled", true);
+user_pref("gfx.webrender.software", true);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+PREFS
+fi
+export LIBGL_ALWAYS_SOFTWARE=1
+exec /usr/bin/firefox-esr --no-remote --profile "$profile" http://127.0.0.1:8787/

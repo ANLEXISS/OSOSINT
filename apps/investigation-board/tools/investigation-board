@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+case "${1:-status}" in
+    password) exec /usr/bin/python3 -B /opt/osint/investigation-board/tools/set_password.py ;;
+    start) systemctl start osint-investigation-board.socket osint-investigation-board.service ;;
+    stop) systemctl stop osint-investigation-board.socket osint-investigation-board.service ;;
+    restart) systemctl restart osint-investigation-board.service ;;
+    status) systemctl --no-pager --full status osint-investigation-board.socket osint-investigation-board.service osint-investigation-board-backup.timer ;;
+    backup) cd /opt/osint/investigation-board; exec runuser -u osint-investigation-board -- /usr/bin/python3 -B tools/backup_trigger.py ;;
+    list-backups) cd /opt/osint/investigation-board; exec runuser -u osint-investigation-board -- /usr/bin/python3 -B -m board.backup list ;;
+    restore)
+        [ "$#" -eq 2 ] || { echo 'Usage: sudo investigation-board restore /chemin/absolu/sauvegarde.oib' >&2; exit 2; }
+        case "$2" in /*) ;; *) echo 'Un chemin absolu est requis.' >&2; exit 2 ;; esac
+        systemctl stop osint-investigation-board.socket osint-investigation-board.service osint-investigation-board-backup.timer osint-investigation-board-backup.service
+        cd /opt/osint/investigation-board
+        if runuser -u osint-investigation-board -- /usr/bin/python3 -B -m board.backup restore "$2"; then
+            systemctl start osint-investigation-board.socket osint-investigation-board.service osint-investigation-board-backup.timer
+        else
+            echo 'Restauration refusée. Consulter le diagnostic avant de relancer le service.' >&2
+            exit 1
+        fi ;;
+    *) echo 'Usage: sudo investigation-board {start|stop|restart|status|password|backup|list-backups|restore /chemin/absolu.oib}' >&2; exit 2 ;;
+esac
