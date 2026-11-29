@@ -1,0 +1,3 @@
+# Correctifs
+
+Repérés sous /srv/osint/docs/network-exceptions/correctifs et dans ~/spiderfoot-repair. La réconciliation avec le commit réellement installé exige un inventaire privilégié et une revue upstream. Un diff de diagnostic HTTP et son module d’appui sont exportés sous integrations/spiderfoot/candidates. git apply --check a réussi sur sflib.py au tag v4.0. Le diff transforme les exceptions de transport en diagnostics et évite de journaliser l’URL dans cette branche d’erreur. Le rapport local de réparation relate au moins un retour arrière, ce qui empêche d’attribuer le candidat à l’instance active.

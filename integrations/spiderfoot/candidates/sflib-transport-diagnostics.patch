@@ -1,0 +1,23 @@
+--- a/sflib.py
++++ b/sflib.py
+@@ -36,6 +36,8 @@
+ import phonenumbers
+ import OpenSSL
+ import requests
++
++from osint_source_diagnostics import transport_state
+ import urllib3
+ from bs4 import BeautifulSoup, SoupStrainer
+ from publicsuffixlist import PublicSuffixList
+@@ -2258,8 +2260,9 @@
+                     timeout=timeout,
+                     verify=verify
+                 )
+-        except requests.exceptions.RequestException:
+-            self.error(f"Failed to connect to {url}")
++        except requests.exceptions.RequestException as error:
++            result['diagnostic'] = transport_state(error)
++            self.error(f"{result['diagnostic']} HTTP request failed")
+             return result
+         except Exception as e:
+             if not noLog:

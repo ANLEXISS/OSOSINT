@@ -1,0 +1,13 @@
+{
+  "records": 235,
+  "status_counts": {
+    "Audit en cours": 34,
+    "API manquante": 38,
+    "À examiner": 117,
+    "Non vérifié": 4,
+    "Fonctionnel via Tor": 17,
+    "Obsolète": 4,
+    "Incompatible": 9,
+    "Correction nécessaire": 12
+  }
+}
