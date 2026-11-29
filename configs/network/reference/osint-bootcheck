@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+import grp,json,os,pathlib,subprocess,sys
+p=pathlib.Path('/etc/osint/network-validated')
+r=json.loads(p.read_text())
+run=subprocess.run(['/opt/osint/network/osint-verify','--online-only'],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600)
+print(run.stdout,flush=True)
+if run.returncode:sys.exit(run.returncode)
+lines=[line[7:] for line in run.stdout.splitlines() if line.startswith('PASS : ')]
+result=pathlib.Path(lines[-1])/'result.json'
+report=json.loads(result.read_text())
+boot=pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+if report.get('status')!='PASS' or report.get('boot_id')!=boot:raise RuntimeError('Rapport de démarrage invalide')
+if boot==r['validation_boot_id']:
+ print('Même démarrage : ceci ne prouve pas la persistance après reboot.')
+else:
+ report['reboot_test']={'status':'PASS','previous_boot_id':r['validation_boot_id'],'boot_id':boot}
+ result.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+ r['reboot_validation']={'status':'PASS','boot_id':boot,'report':str(result)}
+ tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(r,indent=2)+'\n');os.chown(tmp,0,grp.getgrnam('osint').gr_gid);os.chmod(tmp,0o640);os.replace(tmp,p)
+ print('Persistance vérifiée sur un nouveau démarrage : '+boot)

@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+import sys,time,urllib.request
+opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+for _ in range(80):
+ try:
+  with opener.open('http://127.0.0.1:5001/',timeout=1) as r:
+   if r.status==200:sys.exit(0)
+ except Exception:pass
+ time.sleep(.25)
+print('Interface SpiderFoot non prête après attente locale.',file=sys.stderr)
+sys.exit(1)

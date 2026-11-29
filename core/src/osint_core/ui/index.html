@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src osint:; style-src osint:; font-src osint:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>OSINT Core</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="brand-mark">O</span><div>OSINT<span>Core</span></div></div>
+  <div class="workspace">ROCK 5 ITX <span>Espace d’investigation local</span></div>
+  <nav aria-label="Navigation principale">
+    <button type="button" data-page="overview" class="selected">Vue d’ensemble</button>
+    <button type="button" data-page="cases">Dossiers et imports</button>
+    <button type="button" data-page="sources">Sources et assertions</button>
+    <button type="button" data-page="analysis">Recoupements</button>
+    <button type="button" data-page="graph">Graphe et exports</button>
+  </nav>
+  <div class="future"><label for="case-select">Dossier actif</label><select id="case-select"></select></div>
+  <div class="aside-bottom"><span class="dot"></span> Exécution hors ligne</div>
+</aside>
+<main>
+  <header>
+    <div><span class="eyebrow">INVESTIGATION LOCALE</span><h1 id="page-title">Vue d’ensemble</h1></div>
+    <div class="refresh"><span id="freshness"></span><button type="button" id="refresh">Actualiser</button></div>
+  </header>
+  <div id="notice" class="notice" hidden role="status"></div>
+  <section id="content"></section>
+  <footer>OSINT Core · Stockage SQLite local</footer>
+</main>
+</body>
+</html>

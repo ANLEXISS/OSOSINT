@@ -1,0 +1,171 @@
+#!/usr/bin/python3
+"""Vérification reproductible, interrompant seulement le Tor OSINT dédié."""
+import contextlib,datetime,fcntl,json,os,pathlib,pwd,socket,subprocess,sys,tempfile,time
+ROOT=pathlib.Path('/srv/osint/reports/tor-confinement-20261115')
+RESULTS=[]
+def call(*a,timeout=360,check=True):
+ return subprocess.run(a,capture_output=True,text=True,timeout=timeout,check=check)
+def record(name,ok,detail):
+ item={'test':name,'ok':bool(ok),'detail':detail};RESULTS.append(item)
+ print(json.dumps(item,ensure_ascii=False),flush=True)
+ if not ok:raise RuntimeError(name+': '+str(detail))
+def ns(n,*a,**kw):return call('/usr/sbin/ip','netns','exec',n,*a,**kw)
+def probe(mode,out,label=None):
+ label=label or mode
+ unit=f'osint-confinement-probe@{mode}.service'
+ started=time.time()
+ p=call('systemctl','start',unit,check=False)
+ journal=call('journalctl','--no-pager','-o','json','-u',unit,'--since',f'@{started:.6f}').stdout
+ records=[json.loads(line) for line in journal.splitlines() if line.strip()]
+ records=[r for r in records if r.get('_SYSTEMD_UNIT')==unit]
+ invocation=sorted({r.get('_SYSTEMD_INVOCATION_ID','') for r in records})
+ log='\n'.join(r['MESSAGE'] for r in records)+'\n'
+ (out/f'probe-{label}.jsonl').write_text(log)
+ rows=[]
+ for line in log.splitlines():
+  try:rows.append(json.loads(line))
+  except json.JSONDecodeError:pass
+ info=[r for r in rows if 'userns' in r]
+ record('userns_prive_'+label,bool(info) and all(r['userns']!=os.stat('/proc/self/ns/user').st_ino for r in info),info)
+ record('sonde_'+mode,p.returncode==0 and any(r.get('bilan')=='PASS' for r in rows) and not any(r.get('ok') is False for r in rows),{'invocation':invocation,'status':p.returncode,'log':str(out/f'probe-{label}.jsonl')})
+ return rows
+
+def wait_tor():
+ deadline=time.monotonic()+120
+ while time.monotonic()<deadline:
+  pid=call('systemctl','show','osint-tor-gateway','-p','MainPID','--value').stdout.strip()
+  if pid and pid!='0' and 'Bootstrapped 100%' in call('journalctl','--no-pager','-o','cat','-u','osint-tor-gateway',f'_PID={pid}').stdout:return
+  time.sleep(1)
+ raise RuntimeError('Tor OSINT non prêt après 120 secondes')
+def host_canary(family,host):
+ with socket.socket(family,socket.SOCK_STREAM) as listener:
+  listener.bind((host,0));listener.listen(2);port=listener.getsockname()[1]
+  program='import socket; s=socket.socket('+str(family)+');s.settimeout(3);s.connect(('+repr(host)+','+str(port)+'));s.close()'
+  admin=call('runuser','-u','rock','--','/usr/bin/python3','-c',program,check=False)
+  blocked=call('runuser','-u','osint','--','/usr/bin/python3','-c',program,check=False)
+  record('garde_uid_'+host,admin.returncode==0 and blocked.returncode!=0,{'admin_rc':admin.returncode,'osint_rc':blocked.returncode,'osint_error':blocked.stderr.strip()})
+def counters(n):
+ data=json.loads(ns(n,'/usr/sbin/nft','-j','list','counters').stdout)
+ return {r['counter']['name']:r['counter']['packets'] for r in data['nftables'] if 'counter' in r}
+def main():
+ if os.geteuid()!=0:raise RuntimeError('sudo requis')
+ if sys.argv[1:] not in ([],['--online-only']):raise RuntimeError('Usage : osint-verify [--online-only]')
+ with open('/run/osint-validation.lock','w') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  out=pathlib.Path(tempfile.mkdtemp(prefix='validation-',dir=ROOT));os.chmod(out,0o750)
+  print('Rapports : '+str(out),flush=True)
+  caps=[]
+  unix_canaries=[]
+  host_process=None
+  torconfig=pathlib.Path('/opt/osint/network/config/torrc')
+  original_torconfig=torconfig.read_bytes()
+  (out/'torrc.before').write_bytes(original_torconfig)
+  os.chmod(out/'torrc.before',0o600)
+  online_only=sys.argv[1:]==['--online-only']
+  try:
+   call('/opt/osint/network/osint-net','check')
+   host_process=subprocess.Popen(['/usr/bin/setpriv','--reuid=osint','--regid=osint','--clear-groups','/usr/bin/sleep','600'],stdin=subprocess.DEVNULL)
+   time.sleep(.1)
+   host_status=pathlib.Path(f'/proc/{host_process.pid}/status').read_text()
+   record('processus_temoin_hote_meme_uid_actif',host_process.poll() is None and '\nUid:\t4901\t' in host_status,host_process.pid)
+   pathlib.Path('/etc/osint/probe-host-pid').write_text(str(host_process.pid)+'\n')
+   os.chmod('/etc/osint/probe-host-pid',0o644)
+   pathlib.Path('/run/osint-host-proc-canary').write_text('OSINT-PROC-CANARY\n')
+   os.chmod('/run/osint-host-proc-canary',0o644)
+   for address in ['/run/osint-confinement-canary.sock','/dev/shm/osint-confinement-canary.sock','/var/lib/osint-confinement-canary.sock','/srv/osint/osint-confinement-canary.sock','\0osint-confinement-canary']:
+    listener=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM)
+    listener.bind(address);listener.settimeout(2);unix_canaries.append((listener,address))
+    if not address.startswith('\0'):os.chmod(address,0o666)
+    program='import socket;s=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);s.sendto(b"ADMIN-CONTROL",'+repr(address)+')'
+    control=call('runuser','-u','rock','--','/usr/bin/python3','-c',program,check=False)
+    record('canari_unix_hote_actif_'+repr(address),control.returncode==0 and listener.recv(100)==b'ADMIN-CONTROL',control.stderr)
+
+   host_canary(socket.AF_INET,'127.0.0.1');host_canary(socket.AF_INET6,'::1')
+   for n,dev,f in [('osint-tor-gw','tap0','uplink.pcap'),('osint-collect','oc0','collect.pcap')]:
+    proc=subprocess.Popen(['/usr/sbin/ip','netns','exec',n,'/usr/bin/tcpdump','-i',dev,'-n','-U','-w',str(out/f)],stdout=subprocess.DEVNULL,stderr=open(out/(f+'.stderr'),'w'))
+    caps.append(proc)
+   time.sleep(1)
+   before=counters('osint-tor-gw');wait_tor();rows=probe('online',out)
+   g=ns('osint-tor-gw','runuser','-u','osint','--','/usr/bin/python3','-c','import socket;socket.create_connection(("1.1.1.1",443),timeout=3)',check=False)
+   record('sortie_gateway_reservee_tor',g.returncode!=0,g.stderr.strip())
+   if not online_only:
+    call('systemctl','kill','--signal=SIGSTOP','osint-tor-gateway.service')
+    try:probe('offline',out,'paused')
+    finally:call('systemctl','kill','--signal=SIGCONT','osint-tor-gateway.service',check=False)
+    call('systemctl','stop','osint-tor-gateway.service')
+    record('tor_osint_arrete',call('systemctl','is-active','osint-tor-gateway.service',check=False).stdout.strip()=='inactive','service dédié uniquement')
+    probe('offline',out)
+    torconfig.write_bytes(original_torconfig+b'\nOSINT_Deliberately_Invalid_Config 1\n')
+    if not online_only:call('systemctl','start','osint-tor-gateway.service',check=False);time.sleep(1)
+    state=call('systemctl','show','osint-tor-gateway.service','-p','ExecMainStatus','--value').stdout.strip()
+    record('configuration_tor_invalide_refusee',state not in ('','0'),state)
+    probe('offline',out,'badconfig')
+    call('systemctl','stop','osint-tor-gateway.service')
+    torconfig.write_bytes(original_torconfig)
+    call('systemctl','reset-failed','osint-tor-gateway.service',check=False)
+    call('systemctl','start','osint-tor-gateway.service');wait_tor();probe('recovery',out)
+   for listener,address in unix_canaries:
+    listener.settimeout(.01)
+    try:unexpected=listener.recv(100)
+    except socket.timeout:unexpected=b''
+    record('aucun_message_osint_unix_'+repr(address),not unexpected,repr(unexpected))
+   record('processus_temoin_hote_toujours_actif',host_process.poll() is None,host_process.pid)
+   after=counters('osint-tor-gw')
+   record('aucun_forward_gateway',after.get('forwarded')==before.get('forwarded')==0,{'before':before,'after':after})
+   record('trafic_transparent_intercepte',after.get('redirected_tcp',0)>before.get('redirected_tcp',0),after)
+   for proc in caps:proc.terminate()
+   for proc in caps:proc.wait(timeout=10)
+   caps=[]
+   public_ips=set()
+   # Collecte des adresses réellement résolues via DNSPort pour écarter ces destinations de l'uplink.
+   for mode in ('online','recovery'):
+    if not (out/f'probe-{mode}.jsonl').exists():continue
+    for line in (out/f'probe-{mode}.jsonl').read_text().splitlines():
+     try:
+      row=json.loads(line)
+      if row.get('test')=='dns_via_tor':
+       import re
+       public_ips.update(re.findall(r'IN A (\d+\.\d+\.\d+\.\d+)',row['detail']))
+     except (json.JSONDecodeError,KeyError):pass
+   import re
+   originals=call('tcpdump','-nn','-r',str(out/'collect.pcap'),'tcp[tcpflags] & tcp-syn != 0 and src host 10.77.0.2 and not dst host 10.77.0.1').stdout
+   public_ips.update(re.findall(r' > ((?:\d+\.){3}\d+)\.\d+:',originals))
+   (out/'original-targets.txt').write_text(originals)
+   forbidden='udp or ip6 or host 1.1.1.1 or host 203.0.113.9'+''.join(' or host '+ip for ip in sorted(public_ips))
+   observed=call('tcpdump','-nn','-r',str(out/'uplink.pcap'),forbidden).stdout.strip()
+   record('capture_uplink_aucune_fuite',not observed,{'filter':forbidden,'unexpected':observed})
+   total=call('tcpdump','-nn','-r',str(out/'uplink.pcap')).stdout.splitlines()
+   record('capture_non_vide',bool(total),len(total))
+   (out/'uplink-summary.txt').write_text('\n'.join(total)+'\n')
+   for n in ('osint-collect','osint-tor-gw'):
+    (out/(n+'-rules.json')).write_text(ns(n,'/usr/sbin/nft','-j','list','ruleset').stdout)
+    (out/(n+'-routes.txt')).write_text(ns(n,'/usr/sbin/ip','route').stdout)
+   for name in ('ssh','tailscaled','NetworkManager','xrdp'):
+    record('service_admin_'+name,call('systemctl','is-active',name,check=False).stdout.strip()=='active','active attendu')
+   boot=pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+   (out/'result.json').write_text(json.dumps({'status':'PASS','boot_id':boot,'tests':RESULTS,'reboot_test':'pending'},indent=2,ensure_ascii=False)+'\n')
+   print('PASS : '+str(out),flush=True)
+  except BaseException as e:
+   (out/'result.json').write_text(json.dumps({'status':'FAIL','error':str(e),'tests':RESULTS},indent=2,ensure_ascii=False)+'\n')
+   raise
+  finally:
+   if host_process is not None:
+    host_process.terminate()
+    with contextlib.suppress(Exception):host_process.wait(timeout=10)
+   with contextlib.suppress(FileNotFoundError):os.unlink('/run/osint-host-proc-canary')
+   with contextlib.suppress(FileNotFoundError):os.unlink('/etc/osint/probe-host-pid')
+   for listener,address in unix_canaries:
+    listener.close()
+    if not address.startswith('\0'):
+     with contextlib.suppress(FileNotFoundError):os.unlink(address)
+   if not online_only:
+    torconfig.write_bytes(original_torconfig)
+    call('systemctl','kill','--signal=SIGCONT','osint-tor-gateway.service',check=False)
+   for proc in caps:
+    proc.terminate()
+    with contextlib.suppress(Exception):proc.wait(timeout=10)
+   call('systemctl','stop','osint-confinement-probe@online.service','osint-confinement-probe@offline.service','osint-confinement-probe@recovery.service',check=False)
+   if not online_only:call('systemctl','start','osint-tor-gateway.service',check=False)
+if __name__=='__main__':
+ try:main()
+ except Exception as e:print(str(e),file=sys.stderr);sys.exit(1)

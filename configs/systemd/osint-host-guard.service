@@ -1,0 +1,11 @@
+[Unit]
+Description=Blocage réseau hôte du compte OSINT uniquement
+After=nftables.service
+Before=osint-network.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/osint/network/osint-net guard
+# Pas de suppression du garde à l'arrêt : le compte OSINT reste sans réseau hôte.
+[Install]
+WantedBy=multi-user.target

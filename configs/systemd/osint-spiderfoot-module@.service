@@ -1,0 +1,28 @@
+[Unit]
+Description=SpiderFoot - scan indépendant avec le module %i
+PartOf=osint-spiderfoot.service
+ConditionPathExists=/etc/osint/network-validated
+ConditionPathExists=/run/netns/osint-collect
+
+[Service]
+Type=simple
+User=osint
+Group=osint
+WorkingDirectory=/opt/osint/spiderfoot
+EnvironmentFile=/etc/osint/spiderfoot.env
+Environment=HOME=/var/lib/osint PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+NetworkNamespacePath=/run/netns/osint-collect
+ExecStart=/usr/local/sbin/spiderfoot _exec %i
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/osint/data/spiderfoot
+UMask=0077
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=90
+Restart=no

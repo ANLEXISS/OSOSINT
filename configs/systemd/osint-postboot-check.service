@@ -1,0 +1,13 @@
+[Unit]
+Description=Validation OSINT après démarrage (aucun scan)
+Requires=osint-tor-gateway.service
+After=osint-tor-gateway.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/osint/network-validated
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/osint/network/osint-bootcheck
+TimeoutStartSec=650
+[Install]
+WantedBy=multi-user.target

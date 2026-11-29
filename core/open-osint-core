@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+umask 077
+root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+exec unshare --user --map-current-user --net -- env -u DBUS_SESSION_BUS_ADDRESS \
+    GIO_USE_VFS=local GTK_USE_PORTAL=0 PYTHONPATH=/usr/lib/python3/dist-packages \
+    "$root/.venv/bin/python" -m osint_core.desktop \
+    --db "$root/workspace/osint-core.sqlite3" --demo "$root/examples/dossier.jsonl" "$@"

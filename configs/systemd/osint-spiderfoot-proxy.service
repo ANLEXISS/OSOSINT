@@ -1,0 +1,20 @@
+[Unit]
+Description=Relais HTTP admin vers SpiderFoot isolé
+Requires=osint-spiderfoot.service
+BindsTo=osint-network.service
+After=osint-network.service osint-spiderfoot.service
+[Service]
+User=osint-ui
+Group=osint-ui
+NetworkNamespacePath=/run/netns/osint-collect
+ExecStart=/lib/systemd/systemd-socket-proxyd 127.0.0.1:5001
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/run/user -/run/tailscale -/run/dbus
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET
+SystemCallArchitectures=native

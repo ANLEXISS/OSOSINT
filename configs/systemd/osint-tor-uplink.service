@@ -1,0 +1,15 @@
+[Unit]
+Description=Liaison utilisateur réservée à la passerelle Tor OSINT
+BindsTo=osint-network.service
+After=osint-network.service
+Before=osint-tor-gateway.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/slirp4netns --configure --netns-type=path --disable-host-loopback --disable-dns --enable-sandbox --enable-seccomp /run/netns/osint-tor-gw tap0
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+[Install]
+WantedBy=multi-user.target

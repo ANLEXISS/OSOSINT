@@ -1,0 +1,9 @@
+[Unit]
+Description=Interface SpiderFoot réservée au loopback administratif
+BindsTo=osint-network.service osint-spiderfoot.service
+After=osint-network.service osint-spiderfoot.service
+[Socket]
+ListenStream=127.0.0.1:5001
+NoDelay=true
+[Install]
+WantedBy=sockets.target

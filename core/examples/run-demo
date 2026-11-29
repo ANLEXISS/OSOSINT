@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+umask 077
+mkdir -p "$root/workspace"
+output=$(mktemp -d "$root/workspace/demo.XXXXXXXX")
+printf 'Dossier de sortie %s\n' "$output"
+
+core() {
+    "$root/run-offline" --db "$output/core.sqlite3" "$@"
+}
+
+core init
+case_id=$(core case "Dossier de démonstration")
+core import-structured "$case_id" "$root/examples/dossier.jsonl"
+core analyze "$case_id" > "$output/analysis.json"
+core export-json "$case_id" "$output/graph.json"
+core export-html "$case_id" "$output/graph.html"
+core export-pyg "$case_id" "$output/evidence.pyg.json"
+core export-pyg "$case_id" "$output/hypotheses.pyg.json" --layer hypothesis
+core audit --case-id "$case_id" > "$output/audit.json"
+cat "$output/audit.json"

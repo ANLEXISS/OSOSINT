@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=66", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "osint-core"
+version = "0.1.0"
+description = "Local-first, provenance-preserving OSINT case graph prototype"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "OSINT Core contributors"}]
+dependencies = []
+
+[project.scripts]
+osint-core = "osint_core.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+osint_core = ["schema.sql", "ui/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

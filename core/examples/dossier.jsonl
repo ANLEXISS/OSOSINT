@@ -1,0 +1,15 @@
+{"record":"source","key":"registre-a","source_type":"public_registry","title":"Extrait fictif du registre A","uri":"https://example.invalid/registre-a","collected_at":"2026-11-17T10:00:00+00:00","metadata":{"demo":true}}
+{"record":"source","key":"article-b","source_type":"press","title":"Article fictif B","uri":"https://example.invalid/article-b","collected_at":"2026-11-17T10:05:00+00:00","metadata":{"demo":true}}
+{"record":"entity","key":"personne-alice","entity_type":"person","label":"Alice Exemple"}
+{"record":"entity","key":"societe-alpha","entity_type":"organization","label":"Société Alpha"}
+{"record":"entity","key":"societe-beta","entity_type":"organization","label":"Société Bêta"}
+{"record":"entity","key":"contrat-317","entity_type":"contract","label":"Contrat #317"}
+{"record":"identifier","entity":"societe-alpha","scheme":"registration_number","value":"FR-DEMO-001","source":"registre-a","locator":"ligne 12"}
+{"record":"event","key":"signature-317","event_type":"contract_signature","label":"Signature du contrat #317","starts_at":"2025-06-10"}
+{"record":"assertion","key":"a-registre-dirige","layer":"evidence","subject":{"kind":"entity","key":"personne-alice"},"predicate":"DIRECTS","object":{"kind":"entity","key":"societe-alpha"},"source":"registre-a","locator":"ligne 18","review_status":"accepted","valid_from":"2025-01-01"}
+{"record":"assertion","key":"a-signature-contrat","layer":"evidence","subject":{"kind":"event","key":"signature-317"},"predicate":"CONCERNS","object":{"kind":"entity","key":"contrat-317"},"source":"registre-a","locator":"ligne 31","review_status":"accepted"}
+{"record":"assertion","key":"a-article-participation","layer":"evidence","subject":{"kind":"entity","key":"societe-beta"},"predicate":"PARTICIPATED_IN","object":{"kind":"event","key":"signature-317"},"source":"article-b","locator":"paragraphe 4","review_status":"unreviewed"}
+{"record":"assertion","key":"a-article-negation","layer":"evidence","subject":{"kind":"entity","key":"societe-beta"},"predicate":"PARTICIPATED_IN","object":{"kind":"event","key":"signature-317"},"polarity":-1,"source":"registre-a","locator":"ligne 34","review_status":"disputed"}
+{"record":"inference_run","key":"analyste-001","engine":"analyst","engine_version":"human-v1","requested_by":"demo-investigator","parameters":{"radius":2,"inference_depth":1}}
+{"record":"assertion","key":"h-controle-possible","layer":"hypothesis","subject":{"kind":"entity","key":"personne-alice"},"predicate":"MAY_CONTROL","object":{"kind":"entity","key":"societe-beta"},"inference_run":"analyste-001","rationale":"Piste de vérification créée pour illustrer la couche hypothèse; aucune source ne l'établit.","confidence":0.2,"review_status":"unreviewed","derived_from":["a-registre-dirige","a-article-participation"]}
+

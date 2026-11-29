@@ -1,0 +1,39 @@
+[Unit]
+Description=Collecteur de supervision OSINT en lecture seule
+After=osint-network.service osint-tor-gateway.service
+
+[Service]
+Type=simple
+User=root
+Group=osint-control-center
+SupplementaryGroups=osint-tor
+ExecStart=/usr/bin/python3 -B /opt/osint/control-center/app/collector.py
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=osint-control-center-metrics
+RuntimeDirectoryMode=0750
+UMask=0027
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+IPAddressDeny=any
+SystemCallFilter=~@reboot @swap @module @raw-io @clock
+InaccessiblePaths=/etc/ssh /var/lib/tailscale /var/lib/osint-tor /var/lib/tor
+ReadWritePaths=/run/osint-control-center-metrics
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=100
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

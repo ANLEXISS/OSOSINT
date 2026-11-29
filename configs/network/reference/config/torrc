@@ -1,0 +1,14 @@
+ClientOnly 1
+RunAsDaemon 0
+DataDirectory /var/lib/osint-tor
+SocksPort 10.77.0.1:9050 IsolateSOCKSAuth
+SocksPolicy accept 10.77.0.2/32
+SocksPolicy reject *
+TransPort 10.77.0.1:9040 IsolateClientAddr
+DNSPort 10.77.0.1:5353
+ClientUseIPv4 1
+ClientUseIPv6 0
+ClientPreferIPv6ORPort 0
+ClientRejectInternalAddresses 1
+SafeSocks 1
+Log notice stdout

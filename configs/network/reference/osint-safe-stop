@@ -1,0 +1,6 @@
+#!/bin/sh
+# Restauration de sécurité : arrêter la collecte ; ne jamais ouvrir le compte osint.
+set -eu
+systemctl stop osint-spiderfoot-proxy.socket osint-spiderfoot-proxy.service osint-spiderfoot.service 'osint-spiderfoot-module@*.service' || true
+systemctl stop osint-tor-gateway.service osint-tor-uplink.service osint-network.service
+/opt/osint/network/osint-net guard

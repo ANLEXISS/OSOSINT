@@ -1,0 +1,28 @@
+[Unit]
+Description=SpiderFoot OSINT - isolation obligatoire
+After=network.target
+ConditionPathExists=/etc/osint/network-validated
+ConditionPathExists=/run/netns/osint-collect
+
+[Service]
+Type=simple
+User=osint
+Group=osint
+WorkingDirectory=/opt/osint/spiderfoot
+EnvironmentFile=/etc/osint/spiderfoot.env
+Environment=HOME=/var/lib/osint PYTHONDONTWRITEBYTECODE=1
+NetworkNamespacePath=/run/netns/osint-collect
+ExecStart=/opt/osint/spiderfoot/.venv/bin/python /opt/osint/spiderfoot/sf.py -l 127.0.0.1:5001
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/osint/data/spiderfoot
+UMask=0077
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

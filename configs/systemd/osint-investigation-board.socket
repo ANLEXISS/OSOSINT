@@ -1,0 +1,19 @@
+[Unit]
+Description=Accès local et Tailscale à OSINT Investigation Board
+
+[Socket]
+ListenStream=127.0.0.1:8788
+ListenStream=/run/osint-investigation-board.sock
+SocketUser=osint-investigation-board
+SocketGroup=osint-investigation-board
+SocketMode=0600
+RemoveOnStop=yes
+FreeBind=yes
+NoDelay=yes
+Service=osint-investigation-board.service
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=100.64.0.0/10
+
+[Install]
+WantedBy=sockets.target

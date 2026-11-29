@@ -1,0 +1,11 @@
+[Unit]
+Description=Sauvegarde quotidienne de OSINT Investigation Board
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 UTC
+RandomizedDelaySec=10min
+Persistent=yes
+Unit=osint-investigation-board-backup.service
+
+[Install]
+WantedBy=timers.target

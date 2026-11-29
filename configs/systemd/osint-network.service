@@ -1,0 +1,13 @@
+[Unit]
+Description=Namespaces et filtrage fail-closed OSINT/Tor
+Requires=osint-host-guard.service
+After=osint-host-guard.service
+Before=osint-tor-uplink.service osint-tor-gateway.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/osint/network/osint-net setup
+ExecStop=/opt/osint/network/osint-net teardown
+TimeoutStopSec=20
+[Install]
+WantedBy=multi-user.target

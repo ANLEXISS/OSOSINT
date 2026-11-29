@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+"""Infrastructure fixe OSINT ; aucune politique générale de l'hôte n'est modifiée."""
+import json,os,pathlib,pwd,subprocess,sys,time
+ROOT=pathlib.Path('/opt/osint/network')
+NAMES=('osint-collect','osint-tor-gw')
+def call(*a,input=None,check=True):
+ return subprocess.run(a,input=input,text=True,check=check,capture_output=True)
+def ns(n,*a,**kw):return call('/usr/sbin/ip','netns','exec',n,*a,**kw)
+def guard():
+ uid=pwd.getpwnam('osint').pw_uid
+ # Transaction atomique, sans flush du ruleset ou référence aux chaînes Tailscale.
+ exists=call('/usr/sbin/nft','list','table','inet','osint_host_guard',check=False).returncode==0
+ rules=('delete table inet osint_host_guard\n' if exists else '')+f'''table inet osint_host_guard {{
+ counter denied {{ }}
+ chain output {{ type filter hook output priority -10; policy accept;
+ meta skuid {uid} counter name denied reject with icmpx type admin-prohibited
+ }}
+}}\n'''
+ call('/usr/sbin/nft','-f','-',input=rules)
+def setup():
+ present=call('/usr/sbin/ip','netns','list').stdout
+ if any(n in present.split() for n in NAMES):raise RuntimeError('Namespace existant : arrêter les consommateurs puis osint-network avant de reconstruire.')
+ try:
+  for n in NAMES:
+   call('/usr/sbin/ip','netns','add',n)
+   ns(n,'/usr/sbin/sysctl','-q','-w','net.ipv6.conf.all.disable_ipv6=1','net.ipv6.conf.default.disable_ipv6=1','net.ipv4.ip_forward=0')
+  toruid=pwd.getpwnam('osint-tor').pw_uid
+  for n,f in [(NAMES[0],'collector.nft'),(NAMES[1],'gateway.nft')]:
+   data=(ROOT/'config'/f).read_text().replace('@TOR_UID@',str(toruid))
+   ns(n,'/usr/sbin/nft','-f','-',input=data)
+  call('/usr/sbin/ip','link','add','oc0','type','veth','peer','name','ot0')
+  call('/usr/sbin/ip','link','set','oc0','netns',NAMES[0])
+  call('/usr/sbin/ip','link','set','ot0','netns',NAMES[1])
+  for n,dev,addr in [(NAMES[0],'oc0','10.77.0.2/30'),(NAMES[1],'ot0','10.77.0.1/30')]:
+   ns(n,'/usr/sbin/ip','addr','add',addr,'dev',dev)
+   ns(n,'/usr/sbin/ip','link','set',dev,'up')
+   ns(n,'/usr/sbin/ip','link','set','lo','up')
+  ns(NAMES[0],'/usr/sbin/ip','route','add','default','via','10.77.0.1')
+  pathlib.Path('/run/osint-network').mkdir(exist_ok=True)
+  pathlib.Path('/run/osint-network/collect-netns').write_text(str(os.stat('/run/netns/osint-collect').st_ino))
+ except BaseException:
+  teardown();raise
+
+def teardown():
+ for n in NAMES:
+  p=call('/usr/sbin/ip','netns','pids',n,check=False)
+  if p.returncode==0 and p.stdout.strip():raise RuntimeError(f'{n} encore occupé : refus de supprimer le namespace.')
+ for n in NAMES:call('/usr/sbin/ip','netns','del',n,check=False)
+ # Le garde UID hôte est délibérément conservé lors de l'arrêt de la collecte.
+
+def wait():
+ for _ in range(100):
+  if ns(NAMES[1],'/usr/sbin/ip','-4','addr','show','dev','tap0',check=False).stdout.find('10.0.2.100/24')>=0:return
+  time.sleep(.1)
+ raise RuntimeError('Liaison de sortie Tor indisponible.')
+
+def check():
+ for n in NAMES:
+  rules=ns(n,'/usr/sbin/nft','-j','list','ruleset').stdout
+  data=json.loads(rules)
+  policies={x['chain']['name']:x['chain'].get('policy') for x in data['nftables'] if 'chain' in x and x['chain'].get('type')=='filter'}
+  if any(policies.get(c)!='drop' for c in ('input','output','forward')):raise RuntimeError(f'Politique non restrictive dans {n}')
+  if ns(n,'/usr/sbin/sysctl','-n','net.ipv4.ip_forward').stdout.strip()!='0':raise RuntimeError('Routage inattendu')
+  if ns(n,'/usr/sbin/sysctl','-n','net.ipv6.conf.all.disable_ipv6').stdout.strip()!='1':raise RuntimeError('IPv6 inattendu')
+ call('/usr/sbin/nft','list','table','inet','osint_host_guard')
+ print('Namespaces restrictifs, routage désactivé, IPv6 désactivé et garde UID présent.')
+
+if __name__=='__main__':
+ try:
+  if os.geteuid()!=0:raise RuntimeError('root requis')
+  funcs={'setup':setup,'teardown':teardown,'guard':guard,'wait-uplink':wait,'check':check}
+  if len(sys.argv)!=2 or sys.argv[1] not in funcs:raise RuntimeError('Usage : osint-net setup|teardown|guard|wait-uplink|check')
+  funcs[sys.argv[1]]()
+ except Exception as e:
+  print(str(e),file=sys.stderr)
+  if isinstance(e,subprocess.CalledProcessError):print(e.stderr,file=sys.stderr)
+  sys.exit(1)

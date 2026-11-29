@@ -1,0 +1,55 @@
+[Unit]
+Description=OSINT Investigation Board — dossiers locaux authentifiés
+Requires=osint-investigation-board.socket
+After=osint-investigation-board.socket
+
+[Service]
+Type=simple
+User=osint-investigation-board
+Group=osint-investigation-board
+WorkingDirectory=/opt/osint/investigation-board
+ExecStart=/usr/bin/python3 -B -m board.server
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OIB_DATA_DIR=/srv/osint/investigation-board
+Environment=OIB_CONFIG_FILE=/run/investigation-board-config/auth.json
+ProtectSystem=strict
+ProtectHome=yes
+# The dedicated tmpfs supplies a private temporary filesystem.
+PrivateMounts=yes
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,size=4G,mode=1777
+Environment=OIB_WORK_DIR=/tmp/oib-memory
+MemorySwapMax=0
+LimitCORE=0
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=100.64.0.0/10
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources connect
+BindReadOnlyPaths=/etc/osint/investigation-board:/run/investigation-board-config
+ReadWritePaths=/srv/osint/investigation-board
+InaccessiblePaths=-/etc/ssh -/var/lib/tailscale -/var/lib/osint-tor -/var/lib/tor -/run/netns -/run/osint-tor-control -/opt/osint/spiderfoot -/opt/osint/network -/opt/osint/control-center -/var/lib/osint-control-center -/srv/osint/data -/srv/osint/cases
+MemoryMax=6G
+TasksMax=128
+TimeoutStopSec=45
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=100

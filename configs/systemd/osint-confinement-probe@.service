@@ -1,0 +1,22 @@
+[Unit]
+Description=Sonde synthétique de confinement OSINT (%i)
+Requires=osint-network.service
+BindsTo=osint-network.service
+After=osint-network.service
+[Service]
+Type=oneshot
+User=osint
+Group=osint
+WorkingDirectory=/opt/osint/spiderfoot
+Environment=HOME=/srv/osint/data/spiderfoot/home OSINT_PROBE_MODE=%i PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+NetworkNamespacePath=/run/netns/osint-collect
+ExecStart=/opt/osint/spiderfoot/.venv/bin/python /opt/osint/network/tests/probe.py
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/osint/data/spiderfoot
+UMask=0077
+TimeoutStartSec=320
