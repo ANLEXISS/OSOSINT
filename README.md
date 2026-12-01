@@ -56,6 +56,6 @@ Le guide détaillé de reconstruction, de test et de qualification se trouve dan
 
 ## Licence
 
-Le code original de ce dépôt est distribué sous la [PolyForm Noncommercial License 1.0.0](LICENSE). Toute utilisation commerciale, professionnelle rémunérée ou destinée à un avantage commercial nécessite une autorisation séparée du titulaire des droits.
+Le code original de ce dépôt est distribué sous la [PolyForm Noncommercial License 1.0.0](LICENSE). Toute utilisation commerciale, notamment dans un produit ou service payant, nécessite une autorisation séparée du titulaire des droits.
 
 Les dépendances, polices, outils intégrés et autres composants tiers restent soumis à leurs propres licences et notices. Des révisions historiques de `core/` ont été publiées sous MIT ; cette autorisation antérieure ne peut pas être retirée rétroactivement.
