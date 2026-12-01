@@ -11,7 +11,7 @@
     "@dagrejs/dagre": "1.1.5",
     "@noble/ciphers": "2.4.0",
     "@xyflow/react": "12.8.6",
-    "lucide-react": "1.73.0",
+    "lucide-react": "1.83.0",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1"
