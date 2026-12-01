@@ -51,7 +51,10 @@ Pour mettre à niveau une base V1, créez d'abord une copie cohérente avec l'AP
 - Les heures doivent comporter les secondes et un décalage explicite. Elles sont converties en UTC. Les dates seules gardent leur précision au jour. Pour une paire de bornes renseignées, utilisez la même granularité.
 - `analyze` compare les identifiants normalisés et les assertions portant sur les mêmes sujet, prédicat et objet. Les résultats restent des candidats. Deux sources distinctes peuvent dépendre de la même origine. Une contradiction peut avoir une période inconnue.
 
-Les exports et la base contiennent les données en clair. Voir [l'architecture](docs/ARCHITECTURE.md), [l'audit et les priorités](docs/AUDIT.md) et [la provenance de la reconstruction](docs/PROVENANCE.md).
+Les exports et la base contiennent les données en clair. Voir
+[l'architecture du Core](../docs/osint-core/ARCHITECTURE.md),
+[la validation du dépôt](../VALIDATION.md) et
+[les limites de publication](../docs/PROVENANCE.md).
 
 ## Interface de bureau
 
@@ -61,4 +64,4 @@ L’interface reprend la feuille de style et la police locale Inter du Control C
 
 ## Échange avec Investigation Board
 
-La commande `export-board ID sortie.json --producer UUID` produit un lot versionné destiné à la file de suggestions de la Board. Conservez un UUID de producteur propre à cette base entre les exports. Le lot conserve les identifiants natifs, la provenance, les identifiants normalisés, les dates, les revues, les paramètres d’inférence et les octets des pièces locales. Les objets reçoivent des UUID stables par dossier et genre. Le champ `revision` permet d’identifier un rejeu exact. Le raccordement de la Board est développé dans `~/investigation-board-build` et sa documentation est `docs/integration-core.md` dans ce projet.
+La commande `export-board ID sortie.json --producer UUID` produit un lot versionné destiné à la file de suggestions de la Board. Conservez un UUID de producteur propre à cette base entre les exports. Le lot conserve les identifiants natifs, la provenance, les identifiants normalisés, les dates, les revues, les paramètres d’inférence et les octets des pièces locales. Les objets reçoivent des UUID stables par dossier et genre. Le champ `revision` permet d’identifier un rejeu exact. Le raccordement de la Board est conservé dans [`apps/investigation-board-core-overlay`](../apps/investigation-board-core-overlay/README.md) et décrit dans [`docs/investigation-board/INTEGRATION.md`](../docs/investigation-board/INTEGRATION.md).

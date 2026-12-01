@@ -1,5 +1,10 @@
 # Intégration
 
-La version déployée propose /api/v1/cases/{case_id}/imports/observations. Le chemin de préparation ~/investigation-board-build contient core_adapter.py, core_routes.py et core_collection.py, migrations 0002–0004 et unités worker. Cette variante est disponible sous apps/investigation-board-core-overlay et se superpose à la copie de développement.
+La version observée propose `/api/v1/cases/{case_id}/imports/observations`.
+La variante reproductible publiée dans
+[`apps/investigation-board-core-overlay`](../../apps/investigation-board-core-overlay/README.md)
+contient l'adaptateur, les routes, les migrations et le worker préparés pour le
+raccordement au Core. Elle doit être testée sur une copie jetable du Board ; sa
+présence dans ce dépôt ne prouve pas son déploiement sur une installation réelle.
 
 L’adaptateur préparatoire appelle validate_exchange et met les propositions en attente de décision explicite. Les imports d’observations du Board installé et les propositions Core de la variante préparatoire correspondent à deux interfaces distinctes.

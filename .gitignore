@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+node_modules/
+apps/investigation-board/frontend/public/pdf-resources/
+*.egg-info/
+*.db
+*.sqlite*
+workspace/
+.DS_Store
